@@ -1,33 +1,33 @@
-"""Emit one debugging rule for developers and AI coding agents.
+"""One sentence for the bug that only exists under load.
 
-Trap targeted: the race that only appears under load. The default move,
-adding more logging, usually changes the timing enough to hide it. This
-rule inverts that instinct: deliberately widen the race window with a
-sleep at the suspected point, so the heisenbug stops being intermittent
-and becomes a failure that can be reproduced on demand.
+Logging a race usually perturbs its timing until it hides. The cheaper
+experiment is the opposite: slow the suspected interleaving down on
+purpose. A short sleep widens the window where the two sides can cross,
+so an intermittent heisenbug turns into a failure that happens whenever
+you ask for it — and a failure you can summon is a failure you can fix.
+The concrete 100 ms matters: long enough to lose every race, short
+enough to leave in while you verify the fix removes the symptom.
 """
 
 import os
+from pathlib import Path
 
-RULE = (
-    "If a bug only appears under load, do not add more logging; add a "
-    "sleep at the suspected race to widen the window, and a heisenbug "
-    "becomes a failure you can reproduce on demand."
+ENTRY = (
+    "When a bug only shows under load, don't add logs; add a 100 ms "
+    "sleep at the suspected race, widening the window until the "
+    "heisenbug fails on demand."
 )
 
 
-def main() -> None:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+def emit() -> str:
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     try:
-        os.makedirs(out_dir, exist_ok=True)
-        target = os.path.join(out_dir, "entry.txt")
-        with open(target, "w", encoding="utf-8") as handle:
-            handle.write(RULE)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "entry.txt").write_text(ENTRY, encoding="utf-8")
     except OSError:
-        # Stdout still carries the rule if the output folder is unwritable.
-        pass
-    print(RULE)
+        pass  # stdout below still carries the entry
+    return ENTRY
 
 
 if __name__ == "__main__":
-    main()
+    print(emit())
